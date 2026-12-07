@@ -23,13 +23,14 @@
             <h2>👥 Řidiči na D4</h2>
             
             <div class="input-group">
-                <input type="text" id="student-name" placeholder="Jméno studenta..." autocomplete="off">
+                <input type="text" id="student-name" placeholder="Přesné jméno studenta..." autocomplete="off">
                 <button id="btn-add" class="btn-primary">Přidat</button>
             </div>
+            <p class="name-warning">⚠️ Zadejte <strong>přesné jméno a příjmení</strong> studenta, jinak se mu nepřiřadí jeho konkrétní vozidlo (dostane výchozí autobus).</p>
 
             <details class="bulk-details">
                 <summary>📋 Hromadné vložení seznamu</summary>
-                <textarea id="bulk-names" rows="4" placeholder="Vložte jména (každé na nový řádek nebo oddělené čárkou)..."></textarea>
+                <textarea id="bulk-names" rows="4" placeholder="Vložte přesná jména (každé na nový řádek nebo oddělené čárkou)..."></textarea>
                 <button id="btn-bulk-add" class="btn-secondary full-width">Vložit seznam</button>
             </details>
 
@@ -41,22 +42,23 @@
             <ul id="student-list" class="student-list"></ul>
         </section>
 
-        <!-- STŘEDNÍ PANEL: Dálnice D4 -->
+        <!-- STŘEDNÍ PANEL: Zvětšená Dálnice D4 -->
         <section class="panel center-panel">
             <div class="arena-header">
                 <h2>🛣️ Úsek Malá Hraštice – Dobříš – Příbram</h2>
                 <div class="speed-control">
                     <label for="anim-speed">Rychlost provozu:</label>
                     <select id="anim-speed">
+                        <option value="0.6" selected>Zpomalená (Kolona)</option>
                         <option value="1">Normální</option>
                         <option value="1.7">Rychlá (Dálniční pirát)</option>
-                        <option value="0.6">Zpomalená (Kolona)</option>
                     </select>
                 </div>
             </div>
 
             <div class="canvas-wrapper">
-                <canvas id="arena-canvas" width="760" height="460"></canvas>
+                <!-- Větší rozlišení plátna pro hodně aut -->
+                <canvas id="arena-canvas" width="1100" height="620"></canvas>
                 
                 <!-- Overlay pro vyhlášení vítěze -->
                 <div id="winner-overlay" class="winner-overlay hidden">
