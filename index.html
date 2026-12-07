@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>D4 Demoliční Losování Studentů</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header>
+        <div class="header-content">
+            <h1>🛣️💥 Dálnice D4: Demoliční Losování</h1>
+            <div class="header-controls">
+                <button id="btn-sound" class="btn-secondary" title="Zvukové efekty">🔊 Zvuk: ZAP</button>
+                <button id="btn-theme" class="btn-secondary" title="Přepnout režim">🌙 Tmavý režim</button>
+            </div>
+        </div>
+    </header>
+
+    <main class="container">
+        <!-- LEVÝ PANEL: Správa studentů -->
+        <section class="panel left-panel">
+            <h2>👥 Řidiči na D4</h2>
+            
+            <div class="input-group">
+                <input type="text" id="student-name" placeholder="Jméno studenta..." autocomplete="off">
+                <button id="btn-add" class="btn-primary">Přidat</button>
+            </div>
+
+            <details class="bulk-details">
+                <summary>📋 Hromadné vložení seznamu</summary>
+                <textarea id="bulk-names" rows="4" placeholder="Vložte jména (každé na nový řádek nebo oddělené čárkou)..."></textarea>
+                <button id="btn-bulk-add" class="btn-secondary full-width">Vložit seznam</button>
+            </details>
+
+            <div class="list-header">
+                <span>Na trati: <strong id="active-count">0</strong></span>
+                <button id="btn-load-demo" class="btn-link">Načíst sestavu vozů</button>
+            </div>
+
+            <ul id="student-list" class="student-list"></ul>
+        </section>
+
+        <!-- STŘEDNÍ PANEL: Dálnice D4 -->
+        <section class="panel center-panel">
+            <div class="arena-header">
+                <h2>🛣️ Úsek Malá Hraštice – Dobříš – Příbram</h2>
+                <div class="speed-control">
+                    <label for="anim-speed">Rychlost provozu:</label>
+                    <select id="anim-speed">
+                        <option value="1">Normální</option>
+                        <option value="1.7">Rychlá (Dálniční pirát)</option>
+                        <option value="0.6">Zpomalená (Kolona)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="canvas-wrapper">
+                <canvas id="arena-canvas" width="760" height="460"></canvas>
+                
+                <!-- Overlay pro vyhlášení vítěze -->
+                <div id="winner-overlay" class="winner-overlay hidden">
+                    <div class="winner-card">
+                        <span class="badge">🏆 DOJEL DO CÍLE A JDE K TABULI!</span>
+                        <h2 id="winner-name">Jméno Studenta</h2>
+                        <p id="winner-car-info">Všichni ostatní skončili ve svodidlech.</p>
+                        <div class="winner-actions">
+                            <button id="btn-eliminate-winner" class="btn-danger">Vyřadit z dalšího losování</button>
+                            <button id="btn-close-overlay" class="btn-secondary">Ponechat na dálnici</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="main-controls">
+                <button id="btn-draw" class="btn-start">💥 ŠLÁPNOUT NA PLYN A VYLOSOVAT</button>
+            </div>
+        </section>
+
+        <!-- PRAVÝ PANEL: Historie -->
+        <section class="panel right-panel">
+            <h2>📜 Historie zkoušení</h2>
+            <p class="hint">Poslední přeživší na D4 (vyvolaní):</p>
+            <ol id="history-list" class="history-list"></ol>
+            
+            <div class="reset-section">
+                <button id="btn-restore-all" class="btn-secondary full-width">🔄 Vrátit vyřazené na dálnici</button>
+                <button id="btn-reset-all" class="btn-danger full-width">🗑️ Kompletní reset všeho</button>
+            </div>
+        </section>
+    </main>
+
+    <script src="uloziste.js"></script>
+    <script src="vyber.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
