@@ -1,3 +1,7 @@
+html {
+    zoom: 1.15;
+}
+
 :root {
     --bg-color: #f4f6f9;
     --panel-bg: #ffffff;
@@ -339,3 +343,41 @@ canvas {
 
 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
 @keyframes popIn { from { transform: scale(0.7); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+/* Předdefinované skupiny */
+.preset-groups {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    padding: 0.6rem;
+    background-color: var(--bg-color);
+    border-radius: 8px;
+    border: 1px solid var(--border-color);
+}
+
+.preset-title {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text-muted);
+}
+
+.preset-buttons {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0.35rem;
+}
+
+.btn-group {
+    background-color: var(--secondary);
+    color: var(--text-color);
+    font-size: 0.84rem;
+    padding: 0.42rem 0.65rem;
+    text-align: left;
+    border: 1px solid var(--border-color);
+}
+
+.btn-group:hover {
+    background-color: var(--primary);
+    color: #ffffff;
+    border-color: var(--primary);
+}

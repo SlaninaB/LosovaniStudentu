@@ -3,11 +3,56 @@ document.addEventListener('DOMContentLoaded', () => {
     let historie = Uloziste.nactiHistorii();
     let aktualniVitez = null;
 
+    // Předdefinované skupiny
+    const PREDDEFINOVANE_SKUPINY = {
+        ucitele: [
+            'Janota Milan',
+            'Kabát Roman',
+            'Kačena Jaroslav',
+            'Jana Sladká',
+            'Hlaváč Tomáš',
+            'Švejda Martin',
+            'Pudilová Lenka',
+            'Dvořák Josef',
+            'Říhová Šárka'
+        ],
+        it1: [
+            'Bartoš Michal',
+            'Čáp Karel',
+            'Dusík Samuel',
+            'Chmelík Štěpán',
+            'Dolanský Matyáš',
+            'Jelínek David',
+            'Chán Oliver',
+            'Klejna Jakub',
+            'Maksym Kaplun',
+            'Maršík Matěj',
+            'Hrdina Michal',
+            'Horák Viktor',
+            'Kadlec Dominik'
+        ],
+        it2: [
+            'Semenenko Mykhailo',
+            'Pauknerová Barbora',
+            'Slovák Ondřej',
+            'Slanina Břetislav',
+            'Sochor Matyáš',
+            'Měrka Matouš',
+            'Urban Václav',
+            'Slanina Matěj',
+            'Průša Matyáš',
+            'Pilecký Zdeněk',
+            'Novák Marek',
+            'Mrázková Anežka'
+        ]
+    };
+
     const inputName = document.getElementById('student-name');
     const btnAdd = document.getElementById('btn-add');
     const bulkTextarea = document.getElementById('bulk-names');
     const btnBulkAdd = document.getElementById('btn-bulk-add');
-    const btnLoadDemo = document.getElementById('btn-load-demo');
+    const btnClearList = document.getElementById('btn-clear-list');
+    const groupButtons = document.querySelectorAll('.btn-group');
     const studentListEl = document.getElementById('student-list');
     const activeCountEl = document.getElementById('active-count');
     
@@ -135,30 +180,36 @@ document.addEventListener('DOMContentLoaded', () => {
         ulozAAktualizuj();
     });
 
-    // Tlačítko pro rychlé načtení všech jmen se speciálními vozy + pár dalších
-    btnLoadDemo.addEventListener('click', () => {
-        const sestava = [
-            'Lenka Růžičková',
-            'Břetislav Slanina',
-            'Matěj Maršík',
-            'David Jelínek',
-            'Matyáš Sochor',
-            'Václav Urban',
-            'Ondřej Slovák',
-            'Michal Bartoš',
-            'Oliver Chán',
-            'Barbora Pauknerová',
-            'Jan Novák',
-            'Petr Svoboda'
-        ];
-        sestava.forEach(j => pridejStudenta(j));
-        ulozAAktualizuj();
+    // Kliknutí na předdefinovanou skupinu (Učitelé / 4.IT - 1.sk. / 4.IT - 2.sk.)
+    groupButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+            const klic = btn.dataset.group;
+            const clenove = PREDDEFINOVANE_SKUPINY[klic];
+            if (!clenove) return;
+
+            // Pokud už v seznamu někdo je, zeptá se, zda nahradit nebo přidat k aktuálním
+            if (studenti.length > 0) {
+                if (confirm('Chcete aktuální seznam nahradit touto skupinou? (OK = Nahradit, Zrušit = Přidat ke stávajícím)')) {
+                    studenti = [];
+                }
+            }
+
+            clenove.forEach(j => pridejStudenta(j));
+            ulozAAktualizuj();
+        });
     });
+
+    if (btnClearList) {
+        btnClearList.addEventListener('click', () => {
+            studenti = [];
+            ulozAAktualizuj();
+        });
+    }
 
     btnDraw.addEventListener('click', () => {
         const aktivni = studenti.filter(s => !s.eliminated);
         if (aktivni.length === 0) {
-            alert('Na dálnici nejsou žádní aktivní studenti! Přidejte je nebo obnovte vyřazené.');
+            alert('Na dálnici nejsou žádní aktivní účastníci! Vyberte skupinu nebo přidejte jména vlevo.');
             return;
         }
         winnerOverlay.classList.add('hidden');
@@ -188,7 +239,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     btnResetAll.addEventListener('click', () => {
-        if (confirm('Opravdu chcete smazat celý seznam studentů i historii losování?')) {
+        if (confirm('Opravdu chcete smazat celý seznam i historii losování?')) {
             arena.stop();
             studenti = [];
             historie = [];

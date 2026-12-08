@@ -8,10 +8,12 @@ class DemolicniArena {
         this.exhaustParticles = [];
         this.wrecks = [];
         this.signs = [];
-        this.roadworks = []; // Uzavírky / Práce na silnici
+        this.roadworks = [];
+        this.policeCars = [];
         this.roadOffset = 0;
         this.nextSignTimer = 45;
-        this.nextRoadworkTimer = 110;
+        this.nextRoadworkTimer = 180;
+        this.nextPoliceTimer = 150;
         this.isRunning = false;
         this.animationId = null;
         this.speedMultiplier = 1;
@@ -41,6 +43,7 @@ class DemolicniArena {
 
     loadSprites() {
         const sprites = {
+            // Původní vozy
             'smart': 'smart.png',
             'audi_a3': 'audia3.png',
             'fabia_2006': 'modrafabia.png',
@@ -49,6 +52,8 @@ class DemolicniArena {
             'octavia_sportline': 'octavia4.png',
             'scala': 'scala.png',
             'polo_2006': 'polo.png',
+
+            // Studenti
             'ford_fiesta': 'FordFiesta.png',
             'octavia_bezova': 'OctaviaBezova.png',
             'peugeot_206cc': 'Peugeot206cc.png',
@@ -61,7 +66,23 @@ class DemolicniArena {
             'kamiq': 'Kamiq.png',
             'peugeot_306': 'peugeot306.png',
             'mondeo': 'Mondeo.png',
-            'iveco_crossway': 'IvecoCrossway.png'
+            'iveco_crossway': 'IvecoCrossway.png',
+
+            // Učitelé
+            'jezdec': 'jezdec.png',
+            'espace': 'Espace.png',
+            'proace': 'Proace.png',
+            'citroen_c3': 'CitroenC3.png',
+            'rapid': 'rapid.png',
+            'octavia_bila': 'OctaviaBila.png',
+            'jezis': 'jezis.png',
+            'peugeot_2008': 'Peugeot2008.png',
+            'felicie': 'Felicie.png',
+            'baldi': 'Baldi.png',
+
+            // Policie ČR
+            'pcr1': 'pcr1.png',
+            'pcr2': 'pcr2.png'
         };
 
         for (const [key, src] of Object.entries(sprites)) {
@@ -101,6 +122,15 @@ class DemolicniArena {
                 gain.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
                 osc.start(now);
                 osc.stop(now + 0.4);
+            } else if (type === 'siren') {
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(620, now);
+                osc.frequency.setValueAtTime(465, now + 0.22);
+                osc.frequency.setValueAtTime(620, now + 0.44);
+                gain.gain.setValueAtTime(0.16, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.68);
+                osc.start(now);
+                osc.stop(now + 0.68);
             } else if (type === 'win') {
                 osc.type = 'triangle';
                 osc.frequency.setValueAtTime(440, now);
@@ -112,6 +142,20 @@ class DemolicniArena {
                 osc.stop(now + 0.6);
             }
         } catch (e) {}
+    }
+
+    // Přehraje vlastní MP3 zvuk vítěze (např. učitele), nebo záložní fanfáru
+    playWinSound(spec) {
+        if (!this.soundEnabled) return;
+
+        if (spec && spec.winSound) {
+            const audio = new Audio(spec.winSound);
+            audio.play().catch(() => {
+                this.playSound('win');
+            });
+        } else {
+            this.playSound('win');
+        }
     }
 
     shodujeSeJmeno(zadaneJmeno, krestni, prijmeni) {
@@ -132,73 +176,126 @@ class DemolicniArena {
     }
 
     urciVozidloProStudenta(jmeno) {
+        // Studenti
         if (this.shodujeSeJmeno(jmeno, 'Lenka', 'Ruzickova')) {
-            return { model: 'smart', label: 'Smart ForTwo', color: '#f472b6', length: 56, width: 35, hp: 3 };
+            return { model: 'smart', label: 'Smart ForTwo', color: '#f472b6', length: 56, width: 35, hp: 3, winSound: 'zvuk_ruzickova.mp3' };
         }
         if (this.shodujeSeJmeno(jmeno, 'Bretislav', 'Slanina')) {
-            return { model: 'audi_a3', label: 'Audi A3 Sportback', color: '#cbd5e1', length: 80, width: 37, hp: 3 };
+            return { model: 'audi_a3', label: 'Audi A3 Sportback', color: '#cbd5e1', length: 80, width: 37, hp: 3, winSound: 'zvuk_slanina.mp3' };
         }
-        if (this.shodujeSeJmeno(jmeno, 'Matej', 'Marsik') || this.shodujeSeJmeno(jmeno, 'David', 'Jelinek')) {
-            return { model: 'fabia_2006', label: 'Škoda Fabia (2006)', color: '#1d4ed8', length: 74, width: 36, hp: 3 };
+        if (this.shodujeSeJmeno(jmeno, 'Matej', 'Marsik')) {
+            return { model: 'fabia_2006', label: 'Škoda Fabia (2006)', color: '#1d4ed8', length: 74, width: 36, hp: 3, winSound: 'zvuk_marsik.mp3' };
+        }
+        if (this.shodujeSeJmeno(jmeno, 'David', 'Jelinek')) {
+            return { model: 'fabia_2006', label: 'Škoda Fabia (2006)', color: '#1d4ed8', length: 74, width: 36, hp: 3, winSound: 'zvuk_jelinek.mp3' };
         }
         if (this.shodujeSeJmeno(jmeno, 'Vaclav', 'Urban') || this.shodujeSeJmeno(jmeno, 'Vasek', 'Urban')) {
-            return { model: 'bus_conecto', label: 'MB-Conecto LF II. gen', color: '#dc2626', length: 165, width: 44, hp: 3 };
+            return { model: 'bus_conecto', label: 'MB-Conecto LF II. gen', color: '#dc2626', length: 165, width: 44, hp: 3, winSound: 'zvuk_urban.mp3' };
         }
         if (this.shodujeSeJmeno(jmeno, 'Ondrej', 'Slovak')) {
-            return { model: 'yeti', label: 'Škoda Yeti', color: '#7dd3fc', length: 78, width: 39, hp: 3 };
+            return { model: 'yeti', label: 'Škoda Yeti', color: '#7dd3fc', length: 78, width: 39, hp: 3, winSound: 'zvuk_slovak.mp3' };
         }
         if (this.shodujeSeJmeno(jmeno, 'Michal', 'Bartos')) {
-            return { model: 'octavia_sportline', label: 'Škoda Octavia 4 Sportline', color: '#475569', length: 88, width: 37, hp: 3 };
+            return { model: 'octavia_sportline', label: 'Škoda Octavia 4 Sportline', color: '#475569', length: 88, width: 37, hp: 3, winSound: 'zvuk_bartos.mp3' };
         }
         if (this.shodujeSeJmeno(jmeno, 'Oliver', 'Chan')) {
-            return { model: 'scala', label: 'Škoda Scala', color: '#f8fafc', length: 82, width: 36, hp: 3 };
+            return { model: 'scala', label: 'Škoda Scala', color: '#f8fafc', length: 82, width: 36, hp: 3, winSound: 'zvuk_chan.mp3' };
         }
         if (this.shodujeSeJmeno(jmeno, 'Barbora', 'Pauknerova')) {
-            return { model: 'polo_2006', label: 'VW Polo (2006)', color: '#4c1d95', length: 72, width: 35, hp: 3 };
+            return { model: 'polo_2006', label: 'VW Polo (2006)', color: '#4c1d95', length: 72, width: 35, hp: 3, winSound: 'zvuk_pauknerova.mp3' };
         }
         if (this.shodujeSeJmeno(jmeno, 'Karel', 'Cap')) {
-            return { model: 'ford_fiesta', label: 'Ford Fiesta', color: '#3b82f6', length: 72, width: 35, hp: 3 };
+            return { model: 'ford_fiesta', label: 'Ford Fiesta', color: '#3b82f6', length: 72, width: 35, hp: 3, winSound: 'zvuk_cap.mp3' };
         }
         if (this.shodujeSeJmeno(jmeno, 'Matous', 'Merka')) {
-            return { model: 'octavia_bezova', label: 'Škoda Octavia (Béžová)', color: '#d6c7a9', length: 85, width: 37, hp: 3 };
+            return { model: 'octavia_bezova', label: 'Škoda Octavia (Béžová)', color: '#d6c7a9', length: 85, width: 37, hp: 3, winSound: 'zvuk_merka.mp3' };
         }
         if (this.shodujeSeJmeno(jmeno, 'Matyas', 'Sochor')) {
-            return { model: 'peugeot_206cc', label: 'Peugeot 206 CC', color: '#f97316', length: 71, width: 35, hp: 3 };
+            return { model: 'peugeot_206cc', label: 'Peugeot 206 CC', color: '#f97316', length: 71, width: 35, hp: 3, winSound: 'zvuk_sochor.mp3' };
         }
         if (this.shodujeSeJmeno(jmeno, 'Matyas', 'Prusa')) {
-            return { model: 'peugeot_407cc', label: 'Peugeot 407 CC', color: '#64748b', length: 82, width: 37, hp: 3 };
+            return { model: 'peugeot_407cc', label: 'Peugeot 407 CC', color: '#64748b', length: 82, width: 37, hp: 3, winSound: 'zvuk_prusa.mp3' };
         }
         if (this.shodujeSeJmeno(jmeno, 'Marek', 'Novak')) {
-            return { model: 'octavia_cervena', label: 'Škoda Octavia (Červená)', color: '#dc2626', length: 85, width: 37, hp: 3 };
+            return { model: 'octavia_cervena', label: 'Škoda Octavia (Červená)', color: '#dc2626', length: 85, width: 37, hp: 3, winSound: 'zvuk_novak.mp3' };
         }
         if (this.shodujeSeJmeno(jmeno, 'Jakub', 'Klejna')) {
-            return { model: 'seat', label: 'Seat', color: '#e11d48', length: 78, width: 36, hp: 3 };
+            return { model: 'seat', label: 'Seat', color: '#e11d48', length: 78, width: 36, hp: 3, winSound: 'zvuk_klejna.mp3' };
         }
         if (this.shodujeSeJmeno(jmeno, 'Zdenek', 'Pilecky')) {
-            return { model: 'kodiaq', label: 'Škoda Kodiaq', color: '#334155', length: 88, width: 40, hp: 3 };
+            return { model: 'kodiaq', label: 'Škoda Kodiaq', color: '#334155', length: 88, width: 40, hp: 3, winSound: 'zvuk_pilecky.mp3' };
         }
         if (this.shodujeSeJmeno(jmeno, 'Matej', 'Slanina')) {
-            return { model: 'renault_megane', label: 'Renault Mégane', color: '#2563eb', length: 79, width: 36, hp: 3 };
+            return { model: 'renault_megane', label: 'Renault Mégane', color: '#2563eb', length: 79, width: 36, hp: 3, winSound: 'zvuk_matejslanina.mp3' };
         }
         if (this.shodujeSeJmeno(jmeno, 'Mykhailo', 'Semenenko') || this.shodujeSeJmeno(jmeno, 'Maksym', 'Kaplun')) {
-            return { model: 'audi_a6', label: 'Audi A6', color: '#1e293b', length: 90, width: 38, hp: 3 };
+            return { model: 'audi_a6', label: 'Audi A6', color: '#1e293b', length: 90, width: 38, hp: 3, winSound: 'mcdonalds.mp3' };
         }
         if (this.shodujeSeJmeno(jmeno, 'Matyas', 'Dolansky')) {
-            return { model: 'kamiq', label: 'Škoda Kamiq', color: '#0284c7', length: 78, width: 38, hp: 3 };
+            return { model: 'kamiq', label: 'Škoda Kamiq', color: '#0284c7', length: 78, width: 38, hp: 3, winSound: 'zvuk_dolansky.mp3' };
         }
         if (this.shodujeSeJmeno(jmeno, 'Stepan', 'Chmelik')) {
-            return { model: 'peugeot_306', label: 'Peugeot 306', color: '#16a34a', length: 74, width: 35, hp: 3 };
+            return { model: 'peugeot_306', label: 'Peugeot 306', color: '#16a34a', length: 74, width: 35, hp: 3, winSound: 'zvuk_novyknin.mp3' };
+        }
+        if (this.shodujeSeJmeno(jmeno, 'Samuel', 'Dusík') || this.shodujeSeJmeno(jmeno, 'Samuel', 'Dusik')) {
+            return { model: 'iveco_crossway', label: 'Iveco Crossway', color: '#eab308', length: 165, width: 44, hp: 3, winSound: 'zvuk_novyknin.mp3' };
         }
         if (this.shodujeSeJmeno(jmeno, 'Michal', 'Hrdina')) {
-            return { model: 'mondeo', label: 'Ford Mondeo', color: '#475569', length: 86, width: 37, hp: 3 };
+            return { model: 'mondeo', label: 'Ford Mondeo', color: '#475569', length: 86, width: 37, hp: 3, winSound: 'zvuk_hrdina.mp3' };
+        }
+        if (this.shodujeSeJmeno(jmeno, 'Viktor', 'Horak')) {
+            return { model: 'iveco_crossway', label: 'Iveco Crossway', color: '#eab308', length: 165, width: 44, hp: 3, winSound: 'zvuk_horak.mp3' };
+        }
+        if (this.shodujeSeJmeno(jmeno, 'Dominik', 'Kadlec')) {
+            return { model: 'iveco_crossway', label: 'Iveco Crossway', color: '#eab308', length: 165, width: 44, hp: 3, winSound: 'zvuk_kadlec.mp3' };
+        }
+        if (this.shodujeSeJmeno(jmeno, 'Anezka', 'Mrazkova')) {
+            return { model: 'iveco_crossway', label: 'Iveco Crossway', color: '#eab308', length: 165, width: 44, hp: 3, winSound: 'zvuk_mrazkova.mp3' };
         }
 
+        // Učitelé (včetně vlastních zvuků při výhře)
+        if (this.shodujeSeJmeno(jmeno, 'Milan', 'Janota')) {
+            return { model: 'jezdec', label: 'Jezdec', color: '#38bdf8', length: 64, width: 34, hp: 3, winSound: 'zvuk_janota.mp3' };
+        }
+        if (this.shodujeSeJmeno(jmeno, 'Roman', 'Kabat')) {
+            return { model: 'espace', label: 'Renault Espace', color: '#64748b', length: 88, width: 39, hp: 3, winSound: 'zvuk_kabat.mp3' };
+        }
+        if (this.shodujeSeJmeno(jmeno, 'Jaroslav', 'Kacena')) {
+            return { model: 'proace', label: 'Toyota Proace', color: '#e2e8f0', length: 94, width: 40, hp: 3, winSound: 'zvuk_kacena.mp3' };
+        }
+        if (this.shodujeSeJmeno(jmeno, 'Stepan', 'Kolar')) {
+            return { model: 'citroen_c3', label: 'Citroën C3', color: '#ef4444', length: 72, width: 35, hp: 3, winSound: 'zvuk_kolar.mp3' };
+        }
+        if (this.shodujeSeJmeno(jmeno, 'Jana', 'Sladka')) {
+            return { model: 'rapid', label: 'Škoda Rapid', color: '#dc2626', length: 80, width: 35, hp: 3, winSound: 'zvuk_sladka.mp3' };
+        }
+        if (this.shodujeSeJmeno(jmeno, 'Tomas', 'Hlavac')) {
+            return { model: 'octavia_bila', label: 'Škoda Octavia (Bílá)', color: '#f8fafc', length: 85, width: 37, hp: 3, winSound: 'zvuk_hlavac.mp3' };
+        }
+        if (this.shodujeSeJmeno(jmeno, 'Martin', 'Svejda')) {
+            return { model: 'jezis', label: 'Ježíš', color: '#facc15', length: 72, width: 36, hp: 3, winSound: 'zvuk_svejda.mp3' };
+        }
+        if (this.shodujeSeJmeno(jmeno, 'Lenka', 'Pudilova')) {
+            return { model: 'peugeot_2008', label: 'Peugeot 2008', color: '#f97316', length: 78, width: 36, hp: 3, winSound: 'zvuk_pudilova.mp3' };
+        }
+        if (this.shodujeSeJmeno(jmeno, 'Josef', 'Dvorak')) {
+            return { model: 'felicie', label: 'Škoda Felicia', color: '#16a34a', length: 72, width: 34, hp: 3, winSound: 'zvuk_dvorak.mp3' };
+        }
+        if (this.shodujeSeJmeno(jmeno, 'Sarka', 'Rihova')) {
+            return { model: 'baldi', label: 'Baldi', color: '#22c55e', length: 68, width: 35, hp: 3, winSound: 'zvuk_rihova.mp3' };
+        }
+
+        // Výchozí autobus pro ostatní
         return { model: 'iveco_crossway', label: 'Iveco Crossway', color: '#eab308', length: 165, width: 44, hp: 3 };
     }
 
-    // Vytvoří novou uzavírku „Práce na silnici“ v krajním pruhu (0 nebo 3)
     vytvorUzavirku(startX) {
-        const laneIndex = Math.random() < 0.5 ? 0 : 3; // Horní (levý) nebo spodní (pravý) pruh
+        const obsazenePolicii = this.policeCars.map(p => p.laneIndex);
+        const moznePruhy = [0, 3].filter(l => !obsazenePolicii.includes(l));
+        const laneIndex = moznePruhy.length > 0
+            ? moznePruhy[Math.floor(Math.random() * moznePruhy.length)]
+            : (Math.random() < 0.5 ? 0 : 3);
+
         return {
             x: startX,
             y: this.lanes[laneIndex],
@@ -209,6 +306,77 @@ class DemolicniArena {
         };
     }
 
+    // Spustí zvuk policie.mp3 s plynulým fade-in
+    spustZvukPolicie(cop) {
+        if (!this.soundEnabled) return;
+
+        const audio = new Audio('policie.mp3');
+        audio.loop = true;
+        audio.volume = 0;
+
+        audio.play().then(() => {
+            cop.audio = audio;
+            // Plynulý fade-in (zesílení z 0 na 0.85)
+            const fadeInInterval = setInterval(() => {
+                if (!this.isRunning || !cop.audio || cop.fadingOut) {
+                    clearInterval(fadeInInterval);
+                    return;
+                }
+                if (audio.volume < 0.8) {
+                    audio.volume = Math.min(0.85, audio.volume + 0.05);
+                } else {
+                    audio.volume = 0.85;
+                    clearInterval(fadeInInterval);
+                }
+            }, 50);
+        }).catch(() => {
+            // Záložní syntetická siréna, pokud policie.mp3 není ve složce
+            this.playSound('siren');
+        });
+    }
+
+    // Plynulý fade-out při odjezdu policie nebo konci kola
+    zastavZvukPolicie(cop) {
+        if (!cop || !cop.audio || cop.fadingOut) return;
+        cop.fadingOut = true;
+        const audio = cop.audio;
+
+        const fadeOutInterval = setInterval(() => {
+            if (audio.volume > 0.06) {
+                audio.volume = Math.max(0, audio.volume - 0.06);
+            } else {
+                audio.pause();
+                audio.currentTime = 0;
+                cop.audio = null;
+                clearInterval(fadeOutInterval);
+            }
+        }, 45);
+    }
+
+    vytvorPolicii() {
+        const obsazeneStavbou = this.roadworks.map(rw => rw.laneIndex);
+        const volnePruhy = [0, 1, 2, 3].filter(l => !obsazeneStavbou.includes(l));
+        if (volnePruhy.length === 0) return;
+
+        const laneIndex = volnePruhy[Math.floor(Math.random() * volnePruhy.length)];
+
+        const cop = {
+            x: -110,
+            y: this.lanes[laneIndex],
+            laneIndex: laneIndex,
+            length: 86,
+            width: 37,
+            speed: 9.5,
+            sirenTimer: 0,
+            hitCooldowns: new Map(),
+            audio: null,
+            fadingOut: false
+        };
+
+        this.spustZvukPolicie(cop);
+        this.policeCars.push(cop);
+    }
+
     pripravAuta(aktivniStudenti) {
         this.stop();
         this.wrecks = [];
@@ -216,7 +384,9 @@ class DemolicniArena {
         this.exhaustParticles = [];
         this.signs = [{ x: this.canvas.width - 220, ...this.dostupneZnacky[0] }];
         this.roadworks = [];
+        this.policeCars = [];
         this.nextRoadworkTimer = 180;
+        this.nextPoliceTimer = 140 + Math.random() * 90;
 
         const zamichani = [...aktivniStudenti];
         for (let i = zamichani.length - 1; i > 0; i--) {
@@ -275,14 +445,17 @@ class DemolicniArena {
         if (aktivniStudenti.length === 0) return;
         this.speedMultiplier = speedMultiplier;
 
-        // Pokud auta nejsou připravená (nebo dojelo předchozí kolo a na trati zůstal jen 1 vítěz), připravíme nový rošt
         if (this.cars.length !== aktivniStudenti.length || this.wrecks.length > 0) {
             this.pripravAuta(aktivniStudenti);
         }
 
         if (aktivniStudenti.length === 1) {
-            this.playSound('win');
-            this.onWinner(aktivniStudenti[0]);
+            this.playWinSound(this.cars[0].spec);
+            this.onWinner({
+                id: this.cars[0].id,
+                name: this.cars[0].name,
+                carLabel: this.cars[0].spec.label
+            });
             return;
         }
 
@@ -301,6 +474,9 @@ class DemolicniArena {
         if (this.animationId) {
             cancelAnimationFrame(this.animationId);
             this.animationId = null;
+        }
+        for (const cop of this.policeCars) {
+            this.zastavZvukPolicie(cop);
         }
     }
 
@@ -324,7 +500,6 @@ class DemolicniArena {
 
         this.roadOffset = (this.roadOffset + highwaySpeed) % 80;
 
-        // Generování dálničních značek
         this.nextSignTimer -= dt;
         if (this.nextSignTimer <= 0) {
             const randSign = this.dostupneZnacky[Math.floor(Math.random() * this.dostupneZnacky.length)];
@@ -342,11 +517,12 @@ class DemolicniArena {
             }
         }
 
-        // Generování a pohyb uzavírek „Práce na silnici“
         this.nextRoadworkTimer -= dt;
         if (this.nextRoadworkTimer <= 0) {
-            this.roadworks.push(this.vytvorUzavirku(this.canvas.width + 220));
-            this.nextRoadworkTimer = 260 + Math.random() * 140;
+            if (this.nextPoliceTimer > 90) {
+                this.roadworks.push(this.vytvorUzavirku(this.canvas.width + 220));
+            }
+            this.nextRoadworkTimer = 270 + Math.random() * 140;
         }
 
         for (let i = this.roadworks.length - 1; i >= 0; i--) {
@@ -355,6 +531,65 @@ class DemolicniArena {
             rw.blinkTimer = (rw.blinkTimer + dt) % 24;
             if (rw.x + rw.length / 2 < -150) {
                 this.roadworks.splice(i, 1);
+            }
+        }
+
+        this.nextPoliceTimer -= dt;
+        if (this.nextPoliceTimer <= 0 && this.cars.length > 1) {
+            this.vytvorPolicii();
+            this.nextPoliceTimer = 230 + Math.random() * 150;
+        }
+
+        for (let i = this.policeCars.length - 1; i >= 0; i--) {
+            const cop = this.policeCars[i];
+            cop.x += cop.speed * dt;
+            cop.sirenTimer += dt;
+
+            if (Math.random() < 0.5 * dt) {
+                this.exhaustParticles.push({
+                    x: cop.x - cop.length / 2 - 2,
+                    y: cop.y + (Math.random() * 6 - 3),
+                    vx: -highwaySpeed * 0.65,
+                    vy: (Math.random() - 0.5) * 0.8,
+                    size: 3 + Math.random() * 3.5,
+                    life: 0.5
+                });
+            }
+
+            for (const car of this.cars) {
+                const dx = car.x - cop.x;
+                const dy = car.y - cop.y;
+                const hitX = (cop.length + car.spec.length) * 0.48;
+                const hitY = (cop.width + car.spec.width) * 0.46;
+
+                if (Math.abs(dx) < hitX && Math.abs(dy) < hitY) {
+                    const escapeLanes = [0, 1, 2, 3].filter(l => l !== cop.laneIndex);
+                    const targetEscape = escapeLanes[Math.floor(Math.random() * escapeLanes.length)];
+                    car.targetLane = targetEscape;
+                    car.y += (targetEscape > cop.laneIndex ? 22 : -22);
+                    car.y = Math.max(this.roadTop + 18, Math.min(this.roadBottom - 18, car.y));
+                    car.vx += 4.5;
+
+                    const lastHit = cop.hitCooldowns.get(car.id) || 0;
+                    if (cop.sirenTimer - lastHit > 25) {
+                        cop.hitCooldowns.set(car.id, cop.sirenTimer);
+                        car.hp -= 1;
+                        car.flashTimer = 20;
+                        this.playSound('crash');
+                        this.vytvorExplozi(car.x, car.y, '#38bdf8', 16);
+                        this.vytvorExplozi(car.x, car.y, '#ef4444', 10);
+                    }
+                }
+            }
+
+            if (cop.x > this.canvas.width - 140 && !cop.fadingOut) {
+                this.zastavZvukPolicie(cop);
+            }
+
+            // Odstranit policii po projetí celé obrazovky
+            if (cop.x > this.canvas.width + 160) {
+                this.zastavZvukPolicie(cop);
+                this.policeCars.splice(i, 1);
             }
         }
 
@@ -383,7 +618,6 @@ class DemolicniArena {
                 });
             }
 
-            // Reakce na překážku „Práce na silnici“
             for (const rw of this.roadworks) {
                 if (car.targetLane === rw.laneIndex && rw.x - car.x > -40 && rw.x - car.x < 340) {
                     car.targetLane = rw.laneIndex === 0 ? 1 : 2;
@@ -391,27 +625,23 @@ class DemolicniArena {
                 }
             }
 
-            // Logika předjíždění (extra aktivní na závěru při <= 4 autech)
             if (car.overtakeTimer <= 0 && this.cars.length > 1) {
                 const souperi = this.cars.filter(c => c.id !== car.id);
                 const souper = souperi[Math.floor(Math.random() * souperi.length)];
 
                 if (car.x <= souper.x + 30) {
-                    // Auto je vzadu -> vybočí do volného pruhu a předjede soupeře dopředu!
                     const volnePruhy = [0, 1, 2, 3].filter(l => l !== souper.targetLane);
                     car.targetLane = volnePruhy[Math.floor(Math.random() * volnePruhy.length)];
                     car.targetX = Math.min(this.canvas.width - 130, souper.x + 140 + Math.random() * 140);
                 } else {
-                    // Auto už vede -> buď drží tempo, nebo lehce zvolní a nechá se zase předjet
                     car.targetX = 180 + Math.random() * (this.canvas.width - 340);
                 }
 
                 car.overtakeTimer = isFinale
-                    ? (30 + Math.random() * 35) // Na závěru se předjíždí velmi často
+                    ? (30 + Math.random() * 35)
                     : (55 + Math.random() * 65);
             }
 
-            // Změna pruhu pro souboje a taranování
             if (car.laneChangeCooldown <= 0) {
                 if (this.cars.length > 1 && Math.random() < (isFinale ? 0.55 : 0.72)) {
                     const cil = this.cars[Math.floor(Math.random() * this.cars.length)];
@@ -425,7 +655,6 @@ class DemolicniArena {
                 car.laneChangeCooldown = isFinale ? (45 + Math.random() * 45) : (35 + Math.random() * 55);
             }
 
-            // Plynulý pohyb mezi pruhy
             const targetY = this.lanes[car.targetLane];
             const dy = targetY - car.y;
             car.vy = dy * 0.11;
@@ -433,7 +662,6 @@ class DemolicniArena {
 
             car.tilt = Math.max(-0.24, Math.min(0.24, car.vy * 0.045));
 
-            // Podélné zrychlování / brzdění při předjíždění směrem k targetX
             const dxTarget = car.targetX - car.x;
             const accel = Math.max(-0.35, Math.min(0.35, dxTarget * 0.0045));
             car.vx += (accel + (Math.random() - 0.5) * 0.25) * dt;
@@ -444,7 +672,6 @@ class DemolicniArena {
             if (car.x < halfLen + 25) { car.x = halfLen + 25; car.vx = Math.abs(car.vx) + 1.2; }
             if (car.x > this.canvas.width - halfLen - 25) { car.x = this.canvas.width - halfLen - 25; car.vx = -Math.abs(car.vx) - 1.2; }
 
-            // Kolize auta se stavbou „Práce na silnici“
             for (const rw of this.roadworks) {
                 const dx = car.x - rw.x;
                 const dyRw = car.y - rw.y;
@@ -468,7 +695,7 @@ class DemolicniArena {
             }
         }
 
-        // Kolize mezi auty navzájem
+        // Kolize mezi auty navzájem (HP ztrácí vždy nabořené auto)
         for (let i = 0; i < this.cars.length; i++) {
             for (let j = i + 1; j < this.cars.length; j++) {
                 const c1 = this.cars[i];
@@ -500,9 +727,28 @@ class DemolicniArena {
                     c2.targetLane = Math.floor(Math.random() * 4);
 
                     if (c1.flashTimer <= 0 && c2.flashTimer <= 0) {
-                        const sanceC1Prezije = mass1 / totalMass;
-                        const obet = Math.random() > sanceC1Prezije ? c1 : c2;
-                        const utocnik = obet === c1 ? c2 : c1;
+                        let utocnik, obet;
+
+                        // Určení, kdo do koho naboural:
+                        if (Math.abs(dx) > Math.abs(dy) * 1.4) {
+                            // Náraz zezadu: zadní auto nabouralo do předního
+                            if (c1.x < c2.x) {
+                                utocnik = c1;
+                                obet = c2;
+                            } else {
+                                utocnik = c2;
+                                obet = c1;
+                            }
+                        } else {
+                            // Boční náraz: ten, kdo rychleji mění pruh (větší |vy|), vrazil do druhého
+                            if (Math.abs(c1.vy) >= Math.abs(c2.vy)) {
+                                utocnik = c1;
+                                obet = c2;
+                            } else {
+                                utocnik = c2;
+                                obet = c1;
+                            }
+                        }
 
                         obet.hp -= 1;
                         obet.flashTimer = 18;
@@ -514,11 +760,13 @@ class DemolicniArena {
                             this.playSound('crash');
                         }
 
-                        this.vytvorExplozi((c1.x + c2.x) / 2, (c1.y + c2.y) / 2, '#fbbf24', 16);
-                        this.vytvorExplozi((c1.x + c2.x) / 2, (c1.y + c2.y) / 2, '#ef4444', 8);
+                        // Explozi/jiskry vykreslíme přímo na nabořeném autě
+                        this.vytvorExplozi(obet.x, obet.y, '#fbbf24', 16);
+                        this.vytvorExplozi(obet.x, obet.y, '#ef4444', 8);
                     }
                 }
             }
+        
         }
 
         for (let i = this.cars.length - 1; i >= 0; i--) {
@@ -560,7 +808,7 @@ class DemolicniArena {
             vitez.tilt = 0;
             this.vykresliScenu();
             this.stop();
-            this.playSound('win');
+            this.playWinSound(vitez.spec);
             setTimeout(() => {
                 this.onWinner({ id: vitez.id, name: vitez.name, carLabel: vitez.spec.label });
             }, 500);
@@ -611,16 +859,13 @@ class DemolicniArena {
         }
     }
 
-    // Vykreslení jedné červenobílé vodicí desky (Z4) s blikajícím majákem
     nakresliVodiciDesku(ctx, x, y, isBlinking) {
         ctx.save();
         ctx.translate(x, y);
 
-        // Podstavec
         ctx.fillStyle = '#18181b';
         ctx.fillRect(-5, -13, 10, 26);
 
-        // Červenobílá šikmá deska
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(-3.5, -11, 7, 22);
         ctx.fillStyle = '#dc2626';
@@ -628,7 +873,6 @@ class DemolicniArena {
         ctx.fillRect(-3.5, -2, 7, 5);
         ctx.fillRect(-3.5, 7, 7, 4);
 
-        // Oranžový výstražný maják nahoře
         ctx.fillStyle = isBlinking ? '#facc15' : '#9a3412';
         ctx.beginPath();
         ctx.arc(0, -13, 3.5, 0, Math.PI * 2);
@@ -644,7 +888,6 @@ class DemolicniArena {
         ctx.restore();
     }
 
-    // Vykreslení celé uzavírky „Práce na silnici“ + cedule „Musíme to opravit ☹️“
     nakresliUzavirky(ctx) {
         for (const rw of this.roadworks) {
             ctx.save();
@@ -654,62 +897,53 @@ class DemolicniArena {
             const bottom = rw.y + rw.width / 2;
             const isBlink = rw.blinkTimer < 12;
 
-            // 1. Vyfrézovaný tmavý asfalt na stavbě
             ctx.fillStyle = '#18181b';
             ctx.beginPath();
             ctx.roundRect(left + 25, top + 6, rw.length - 35, rw.width - 12, 6);
             ctx.fill();
 
-            // Žluté dočasné stavební ohraničení
             ctx.strokeStyle = '#eab308';
             ctx.lineWidth = 2.5;
             ctx.setLineDash([10, 6]);
             ctx.strokeRect(left + 25, top + 6, rw.length - 35, rw.width - 12);
             ctx.setLineDash([]);
 
-            // 2. Stavební stroj (oranžový válec / bagr na stavbě)
             const machX = rw.x + 25;
             const machY = rw.y;
             ctx.fillStyle = '#ea580c';
             ctx.beginPath();
             ctx.roundRect(machX - 22, machY - 13, 44, 26, 4);
             ctx.fill();
-            ctx.fillStyle = '#1e293b'; // Kabina
+            ctx.fillStyle = '#1e293b';
             ctx.fillRect(machX - 6, machY - 10, 14, 20);
-            ctx.fillStyle = '#52525b'; // Válec vpředu
+            ctx.fillStyle = '#52525b';
             ctx.fillRect(machX + 20, machY - 15, 10, 30);
 
-            // 3. Šikmá náběhová řada červenobílých vodicích znaků (svádí auta z pruhu)
             const pocetZkosenych = 5;
             for (let k = 0; k < pocetZkosenych; k++) {
                 const ratio = k / (pocetZkosenych - 1);
                 const zx = (left - 35) + ratio * 65;
-                // V horním pruhu (0) se zkosení svažuje dolů, ve spodním (3) nahoru
                 const zy = rw.laneIndex === 0
                     ? (top + 8) + ratio * (rw.width - 16)
                     : (bottom - 8) - ratio * (rw.width - 16);
                 this.nakresliVodiciDesku(ctx, zx, zy, isBlink);
             }
 
-            // 4. Podélná řada červenobílých vodicích znaků podél stavby
             const edgeY = rw.laneIndex === 0 ? bottom : top;
             for (let zx = left + 35; zx <= right; zx += 34) {
                 this.nakresliVodiciDesku(ctx, zx, edgeY, isBlink);
             }
 
-            // 5. Oranžová informační cedule „Musíme to opravit ☹️“
             const boardW = 168;
             const boardH = 54;
             const boardX = rw.x - boardW / 2 - 10;
             const boardY = rw.laneIndex === 0 ? top - 34 : bottom - 20;
 
-            // Stín pod cedulí
             ctx.fillStyle = 'rgba(0,0,0,0.5)';
             ctx.beginPath();
             ctx.roundRect(boardX + 3, boardY + 3, boardW, boardH, 6);
             ctx.fill();
 
-            // Oranžový podklad dopravní tabule
             ctx.fillStyle = '#f97316';
             ctx.strokeStyle = '#ffffff';
             ctx.lineWidth = 2.5;
@@ -718,7 +952,6 @@ class DemolicniArena {
             ctx.fill();
             ctx.stroke();
 
-            // Výstražný trojúhelník „Práce na silnici“ vlevo na ceduli
             const triX = boardX + 22;
             const triY = boardY + 27;
             ctx.fillStyle = '#ffffff';
@@ -732,7 +965,6 @@ class DemolicniArena {
             ctx.fill();
             ctx.stroke();
 
-            // Silueta kopáče v trojúhelníku
             ctx.fillStyle = '#09090b';
             ctx.beginPath();
             ctx.arc(triX - 2, triY - 1, 2.5, 0, Math.PI * 2);
@@ -740,13 +972,11 @@ class DemolicniArena {
             ctx.fillRect(triX - 4, triY + 2, 4, 6);
             ctx.fillRect(triX + 1, triY + 5, 6, 3);
 
-            // Text „Musíme to opravit“ + smutný smajlík
             ctx.fillStyle = '#111827';
             ctx.font = 'bold 12.5px "Segoe UI", sans-serif';
             ctx.textAlign = 'left';
             ctx.fillText('Musíme to opravit', boardX + 42, boardY + 23);
 
-            // Nakreslený smutný smajlík ☹️
             const faceX = boardX + 98;
             const faceY = boardY + 40;
             ctx.fillStyle = '#facc15';
@@ -757,14 +987,12 @@ class DemolicniArena {
             ctx.fill();
             ctx.stroke();
 
-            // Oči
             ctx.fillStyle = '#111827';
             ctx.beginPath();
             ctx.arc(faceX - 3, faceY - 2.5, 1.3, 0, Math.PI * 2);
             ctx.arc(faceX + 3, faceY - 2.5, 1.3, 0, Math.PI * 2);
             ctx.fill();
 
-            // Smutná pusa
             ctx.beginPath();
             ctx.arc(faceX, faceY + 5.5, 4.2, Math.PI * 1.15, Math.PI * 1.85);
             ctx.stroke();
@@ -818,6 +1046,47 @@ class DemolicniArena {
                 ctx.fillStyle = '#cbd5e1';
                 ctx.fillText(`${sign.dist} ↗`, x + boxW / 2, y + 55);
             }
+            ctx.restore();
+        }
+    }
+
+    nakresliPolicii(ctx) {
+        for (const cop of this.policeCars) {
+            ctx.save();
+            ctx.translate(cop.x, cop.y);
+
+            const frameKey = Math.floor(cop.sirenTimer / 6) % 2 === 0 ? 'pcr1' : 'pcr2';
+            const copImg = this.images[frameKey];
+            const hasLoaded = copImg && copImg.complete && copImg.naturalWidth !== 0;
+
+            const isBluePhase = frameKey === 'pcr1';
+            const glowGrad = ctx.createRadialGradient(0, 0, 8, 0, 0, 58);
+            glowGrad.addColorStop(0, isBluePhase ? 'rgba(59, 130, 246, 0.55)' : 'rgba(239, 68, 68, 0.55)');
+            glowGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+            ctx.fillStyle = glowGrad;
+            ctx.beginPath();
+            ctx.arc(0, 0, 58, 0, Math.PI * 2);
+            ctx.fill();
+
+            if (hasLoaded) {
+                const aspect = copImg.naturalWidth / copImg.naturalHeight;
+                let drawW = cop.length * 1.15;
+                let drawH = drawW / aspect;
+                const maxH = cop.width * 1.45;
+                if (drawH > maxH) {
+                    drawH = maxH;
+                    drawW = drawH * aspect;
+                }
+                ctx.drawImage(copImg, -drawW / 2, -drawH / 2, drawW, drawH);
+            } else {
+                ctx.fillStyle = '#cbd5e1';
+                ctx.beginPath();
+                ctx.roundRect(-cop.length / 2, -cop.width / 2, cop.length, cop.width, 7);
+                ctx.fill();
+                ctx.fillStyle = isBluePhase ? '#2563eb' : '#dc2626';
+                ctx.fillRect(-6, -cop.width / 2 + 4, 8, cop.width - 8);
+            }
+
             ctx.restore();
         }
     }
@@ -918,6 +1187,8 @@ class DemolicniArena {
             this.nakresliVozidlo(ctx, car, false);
         }
 
+        this.nakresliPolicii(ctx);
+
         for (const p of this.particles) {
             ctx.globalAlpha = Math.max(0, p.life);
             ctx.fillStyle = p.color;
@@ -936,4 +1207,34 @@ class DemolicniArena {
             ctx.fillText('Přidejte studenty vlevo, aby mohli vyjet na dálnici D4!', this.canvas.width / 2, this.canvas.height / 2 + 6);
         }
     }
+
+    // Spustí zvuk policie.mp3 s plynulým fade-in
+    spustZvukPolicie(cop) {
+        if (!this.soundEnabled) return;
+
+        const audio = new Audio('policie.mp3');
+        audio.loop = true;
+        audio.volume = 0;
+
+        audio.play().then(() => {
+            cop.audio = audio;
+            // Plynulý fade-in (zesílení z 0 na 0.85)
+            const fadeInInterval = setInterval(() => {
+                if (!this.isRunning || !cop.audio || cop.fadingOut) {
+                    clearInterval(fadeInInterval);
+                    return;
+                }
+                if (audio.volume < 0.8) {
+                    audio.volume = Math.min(0.85, audio.volume + 0.05);
+                } else {
+                    audio.volume = 0.85;
+                    clearInterval(fadeInInterval);
+                }
+            }, 50);
+        }).catch(() => {
+            // Záložní syntetická siréna, pokud policie.mp3 není ve složce
+            this.playSound('siren');
+        });
+    }
+
 }
